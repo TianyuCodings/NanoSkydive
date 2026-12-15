@@ -1,5 +1,7 @@
 # nanodive
 
+English | [简体中文](README.zh-CN.md)
+
 ![nanodive: one tiny loop driving macOS apps, a browser page, and a MuJoCo robot](assets/promo.gif)
 
 A nano version of [OpenAI Skydive](https://openai.com/index/meet-skydive/) (launched 2026-12-14 in the ChatGPT
