@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">    <!-- no "translate this page?" bubble over the stage -->
+<title>nanodive playground</title>
+<!--
+nanodive playground: a harmless page to point an agent at. One file, no network, nothing stored.
+
+  scenes    #home   #settings   #settings/appearance   #aim   #aim/one   #form   #todo   #calc
+  options   ?n=10         aim: how many targets (2 to 30)
+            ?seed=1       aim: which layout (Restart moves on to the next seed)
+            ?dark=1       start in dark mode
+            ?clock=live   aim: let the clock tick between hits
+            ?pointer=1    draw a pointer, and a ring where the last click fell (a headless recording has no cursor)
+  truth     document.title is always compact JSON that describes the current scene, so a script can check
+            what happened without looking. The line at the bottom of the page says the same in words.
+
+The page never moves by itself: no animation, no ticking clock (unless asked for above). A driver that waits
+for the screen to settle is therefore not slowed down, and the same input always gives the same pixels.
+Reloading resets everything. See README.md in this folder.
+-->
+<style>
+:root { --bg: #f2f4f7; --card: #ffffff; --ink: #10151f; --dim: #566074; --line: #cfd5df; --soft: #e9edf3;
+        --accent: #2563eb; --good: #15803d; --bad: #c81e1e; color-scheme: light; }
+html.dark { --bg: #0d1016; --card: #171b24; --ink: #f2f5fa; --dim: #a7b1c2; --line: #363e4d; --soft: #232a38;
+            --good: #34c26a; --bad: #ff6b6b; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--ink);
+       font: 17px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+       -webkit-user-select: none; user-select: none; }
+h1 { margin: 0; font-size: 32px; }
+h2 { margin: 0 0 12px; font-size: 24px; }
+button { min-height: 42px; padding: 0 16px; font: inherit; font-weight: 600; color: inherit; cursor: pointer;
+         background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.primary, button.here { color: #fff; background: var(--accent); border-color: var(--accent); }
+input[type=text], textarea, .select { width: 100%; min-height: 48px; padding: 10px 14px; font: inherit; color: inherit;
+         background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; -webkit-user-select: text; user-select: text;
+         caret-animation: manual; }    /* where the browser knows this, even the text cursor holds still */
+
+/* frame: a bar of scenes on top, the scene, one line of status below */
+header { flex: none; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 20px;
+         background: var(--card); border-bottom: 1.5px solid var(--line); }
+header b { margin-right: 14px; font-size: 18px; }
+nav { flex: 1; display: flex; gap: 6px; }
+main { flex: 1; min-height: 0; display: flex; overflow: auto; }
+main > section { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 20px; }
+.panel { margin: auto; padding: 24px 28px; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; }
+footer { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 30px; padding: 0 20px;
+         font-size: 13px; color: var(--dim); white-space: nowrap; background: var(--card); border-top: 1.5px solid var(--line); }
+#words { overflow: hidden; text-overflow: ellipsis; }
+
+/* home */
+.welcome { margin: auto; width: min(100%, 1100px); }
+.welcome p { margin: 6px 0 22px; font-size: 19px; color: var(--dim); }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.cards > * { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 164px; padding: 20px 22px;
+             font-weight: 400; text-align: left; border-radius: 16px; }
+.cards b { font-size: 23px; }
+.cards span { color: var(--dim); }
+.cards i { margin-top: auto; }
+.cards div { border: 1.5px dashed var(--line); color: var(--dim); }
+
+/* settings */
+.split { display: flex; width: min(100%, 1000px); height: min(100%, 450px); padding: 0; overflow: hidden; }
+#tabs { flex: none; display: flex; flex-direction: column; gap: 8px; width: 240px; padding: 18px 14px;
+        background: var(--soft); border-right: 1.5px solid var(--line); }
+#tabs button { min-height: 50px; font-size: 18px; text-align: left; }
+#tabs button:not(.here) { background: transparent; border-color: transparent; }
+#tabs button:not(.here):hover { border-color: var(--accent); }
+#pages { flex: 1; padding: 22px 28px; }
+.row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 8px 12px; font-weight: 400;
+       text-align: left; background: transparent; border: 0; border-top: 1.5px solid var(--line); border-radius: 0; }
+button.row:hover { background: var(--soft); }
+.row > span:first-child { flex: 1; }
+.row b { display: block; font-size: 19px; }
+.row small { font-size: 15px; color: var(--dim); }
+.switch { flex: none; position: relative; width: 60px; height: 34px; font-style: normal; background: #8791a3; border-radius: 17px; }
+.switch::before { content: "Off"; position: absolute; right: 72px; top: 5px; font-weight: 600; color: var(--dim); }
+.switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 28px; height: 28px; background: #fff; border-radius: 50%; }
+[aria-checked=true] .switch { background: var(--accent); }
+[aria-checked=true] .switch::before { content: "On"; color: var(--ink); }
+[aria-checked=true] .switch::after { left: 29px; }
+.seg { display: flex; gap: 8px; }
+[data-accent] { min-width: 86px; color: #fff; border-color: transparent; }
+[data-accent].here { outline: 3px solid var(--ink); outline-offset: 2px; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 280px; height: 34px; margin: 0; background: transparent; border-radius: 10px; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px;
+    background: linear-gradient(to right, var(--accent) var(--fill), var(--line) var(--fill)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px;
+    background: var(--accent); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--line); }
+input[type=range]::-moz-range-track { height: 8px; background: var(--line); border-radius: 4px; }
+input[type=range]::-moz-range-progress { height: 8px; background: var(--accent); border-radius: 4px; }
+input[type=range]::-moz-range-thumb { width: 20px; height: 20px; background: var(--accent); border: 3px solid #fff; border-radius: 50%; }
+#vol { width: 52px; font-weight: 600; text-align: right; }
+
+/* aim */
+[data-scene=aim] { gap: 12px; padding: 14px 20px; }
+.hud { flex: none; display: flex; align-items: center; gap: 28px; min-height: 56px; }
+.hud .seg { gap: 6px; margin-right: auto; }
+.stat small { display: block; font-size: 13px; color: var(--dim); }
+.stat b { font-size: 26px; font-variant-numeric: tabular-nums; }
+.field { flex: 1; min-height: 0; display: flex; gap: 12px; }
+#arena { flex: 1; position: relative; overflow: hidden; background: var(--card); border-radius: 16px; box-shadow: inset 0 0 0 1.5px var(--line); }
+.target { position: absolute; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px;
+          margin: -28px 0 0 -28px; font-size: 24px; font-weight: 700; color: #fff; background: #285adc; border-radius: 50%; }
+.target.hit { background: #3caa5a; }
+#caption { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; display: flex; align-items: center; justify-content: center;
+           font-size: 18px; color: var(--dim); border-top: 1.5px solid var(--line); }
+#caption.over { font-weight: 700; color: var(--good); }
+#splits { flex: none; width: 200px; margin: 0; padding: 12px 16px; overflow: auto; list-style: none; font-variant-numeric: tabular-nums;
+          background: var(--card); border-radius: 16px; box-shadow: inset 0 0 0 1.5px var(--line); }
+#splits li { display: flex; gap: 10px; padding: 2px 0; }
+#splits li:first-child { margin-bottom: 4px; font-size: 13px; color: var(--dim); }
+#splits b { width: 26px; }
+#splits small { margin-left: auto; font-size: 14px; color: var(--dim); }
+
+/* form */
+#contact, #sent { width: min(100%, 760px); }
+#contact { display: flex; flex-direction: column; gap: 12px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ask { display: flex; flex-direction: column; gap: 5px; }
+.ask::before { content: attr(data-label); font-weight: 600; }
+.ask em { font-size: 14px; font-style: normal; color: var(--bad); }
+.pick { position: relative; }
+.bad input, .bad textarea, .bad .select { border-color: var(--bad); }
+textarea { height: 104px; resize: none; }
+.select { position: relative; font-weight: 400; text-align: left; }
+.select::after { content: ""; position: absolute; right: 18px; top: 17px; width: 9px; height: 9px;
+                 border: solid var(--dim); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+#menu { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; margin-top: 4px; display: flex; flex-direction: column; gap: 2px; padding: 6px;
+        background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .25); }
+#menu button { min-height: 44px; font-weight: 400; text-align: left; border-color: transparent; }
+#menu button:hover { background: var(--soft); }
+.actions { display: flex; align-items: center; gap: 16px; margin-top: 4px; color: var(--dim); }
+.actions button { min-width: 140px; min-height: 48px; font-size: 18px; }
+#sent h2 { color: var(--good); }
+#sent dl { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; margin: 16px 0 22px; }
+#sent dt { color: var(--dim); }
+#sent dd { margin: 0; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* to-do */
+.list { display: flex; flex-direction: column; gap: 12px; width: min(100%, 660px); height: min(100%, 550px); }
+.list h2 { margin: 0; }
+.list form, .list div { display: flex; align-items: center; gap: 10px; }
+.list div { justify-content: space-between; color: var(--dim); }
+.list div button { color: var(--ink); }
+#items { flex: 1; min-height: 0; margin: 0; padding: 0; overflow: auto; list-style: none; border-bottom: 1.5px solid var(--line); }
+#items li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 4px; border-top: 1.5px solid var(--line); }
+.check { flex: 1; display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 0 6px; font-size: 19px; font-weight: 400;
+         text-align: left; background: transparent; border: 0; }
+.check:hover { background: var(--soft); }
+.box { flex: none; position: relative; width: 28px; height: 28px; border: 2.5px solid var(--dim); border-radius: 8px; }
+[aria-checked=true] .box { background: var(--accent); border-color: var(--accent); }
+[aria-checked=true] .box::after { content: ""; position: absolute; left: 7px; top: 2px; width: 7px; height: 13px;
+                                  border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+[aria-checked=true] .box + span { color: var(--dim); text-decoration: line-through; }
+.del { min-height: 38px; font-size: 15px; }
+
+/* calculator */
+.calc { width: 400px; padding: 20px; }
+.screen { display: flex; flex-direction: column; justify-content: flex-end; height: 96px; margin-bottom: 12px; padding: 6px 16px;
+          text-align: right; background: var(--soft); border-radius: 12px; white-space: nowrap; overflow: hidden; }
+.screen small, .screen b { display: flex; justify-content: flex-end; }      /* a long sum loses its start, not its end */
+.screen small { min-height: 23px; color: var(--dim); }
+.screen b { font-size: 40px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+#keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+#keys button { min-height: 68px; font-size: 26px; }
+#keys .wide { grid-column: span 2; }
+#keys .op { background: var(--soft); }
+#keys .lit { border-color: var(--accent); background: var(--line); }
+
+/* only with ?pointer=1: a pointer, and a ring that stays where the last click fell (green for a hit, red for a miss) */
+#pointer, #ring { position: fixed; left: 0; top: 0; z-index: 20; pointer-events: none; }
+#ring { width: 68px; height: 68px; margin: -34px 0 0 -34px; border: 4px solid var(--accent); border-radius: 50%; }
+#ring.yes { border-color: #3caa5a; }
+#ring.no { border-color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <b>nanodive playground</b>
+  <nav>
+    <button data-go="home" data-id="nav-home">Home</button>
+    <button data-go="settings" data-id="nav-settings">Settings</button>
+    <button data-go="aim" data-id="nav-aim">Aim</button>
+    <button data-go="form" data-id="nav-form">Form</button>
+    <button data-go="todo" data-id="nav-todo">To-do</button>
+    <button data-go="calc" data-id="nav-calc">Calculator</button>
+  </nav>
+  <button id="reset" data-id="reset">Reset</button>
+</header>
+
+<main>
+<!-- data-scene, not id: a browser moves the focus (and scrolls) to the element whose id equals the hash -->
+<section data-scene="home">
+  <div class="welcome">
+    <h1>A harmless page to point an agent at</h1>
+    <p>Five small scenes. Nothing you do here leaves this page, and Reset puts everything back.</p>
+    <div class="cards">
+      <button data-go="settings" data-id="card-settings"><b>Settings</b><span>Switches, tabs, a slider. Dark mode really works.</span><i>"Where do I turn on dark mode?"</i></button>
+      <button data-go="aim" data-id="card-aim"><b>Aim</b><span>Numbered targets to click in order, against the clock.</span><i>"Click the targets in order."</i></button>
+      <button data-go="form" data-id="card-form"><b>Form</b><span>A contact form that sends nothing anywhere.</span><i>"Ask them about a refund."</i></button>
+      <button data-go="todo" data-id="card-todo"><b>To-do</b><span>Add tasks, check them off, delete them.</span><i>"Add milk and eggs, then check off milk."</i></button>
+      <button data-go="calc" data-id="card-calc"><b>Calculator</b><span>Large keys. The keyboard works too.</span><i>"What is 12 times 7?"</i></button>
+      <div><b>For scripts</b><span>The window title is always JSON that describes the scene on screen: what is switched on, what was typed, every hit and miss.</span></div>
+    </div>
+  </div>
+</section>
+
+<section data-scene="settings">
+  <div class="panel split">
+    <div id="tabs">
+      <button data-tab="general" data-id="tab-general">General</button>
+      <button data-tab="appearance" data-id="tab-appearance">Appearance</button>
+      <button data-tab="notifications" data-id="tab-notifications">Notifications</button>
+    </div>
+    <div id="pages">
+      <div data-tab="general">
+        <h2>General</h2>
+        <button class="row" role="switch" aria-checked="true" data-id="login"><span><b>Open at login</b><small>Start the app when you sign in</small></span><i class="switch"></i></button>
+        <button class="row" role="switch" aria-checked="true" data-id="updates"><span><b>Automatic updates</b><small>Download and install new versions</small></span><i class="switch"></i></button>
+        <button class="row" role="switch" aria-checked="false" data-id="tips"><span><b>Show tips</b><small>Explain new features as they arrive</small></span><i class="switch"></i></button>
+        <button class="row" role="switch" aria-checked="false" data-id="usage"><span><b>Share usage data</b><small>Send anonymous statistics</small></span><i class="switch"></i></button>
+      </div>
+      <div data-tab="appearance">
+        <h2>Appearance</h2>
+        <button class="row" role="switch" aria-checked="false" data-id="dark"><span><b>Dark mode</b><small>Light text on a dark background</small></span><i class="switch"></i></button>
+        <button class="row" role="switch" aria-checked="false" data-id="wallpaper"><span><b>Animated wallpaper</b><small>Move the desktop picture slowly</small></span><i class="switch"></i></button>
+        <button class="row" role="switch" aria-checked="true" data-id="extensions"><span><b>Show file extensions</b><small>At the end of every file name</small></span><i class="switch"></i></button>
+        <div class="row"><span><b>Accent colour</b><small>Used for buttons and switches</small></span>
+          <span class="seg">
+            <button data-accent="blue" data-id="accent-blue" style="background: #2563eb">Blue</button>
+            <button data-accent="purple" data-id="accent-purple" style="background: #7c3aed">Purple</button>
+            <button data-accent="orange" data-id="accent-orange" style="background: #c2410c">Orange</button>
+            <button data-accent="teal" data-id="accent-teal" style="background: #0f766e">Teal</button>
+          </span>
+        </div>
+      </div>
+      <div data-tab="notifications">
+        <h2>Notifications</h2>
+        <button class="row" role="switch" aria-checked="true" data-id="notify"><span><b>Allow notifications</b><small>Show alerts from this app</small></span><i class="switch"></i></button>
+        <button class="row" role="switch" aria-checked="true" data-id="sound"><span><b>Play a sound</b><small>When an alert arrives</small></span><i class="switch"></i></button>
+        <button class="row" role="switch" aria-checked="false" data-id="quiet"><span><b>Do not disturb</b><small>Hold every alert until tomorrow</small></span><i class="switch"></i></button>
+        <div class="row"><span><b>Volume</b><small>How loud alerts are</small></span>
+          <input type="range" id="volume" data-id="volume" min="0" max="100" step="5" value="40" autocomplete="off"><span id="vol"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section data-scene="aim">
+  <div class="hud">
+    <span class="seg">
+      <button data-mode="all" data-id="mode-all">All at once</button>
+      <button data-mode="one" data-id="mode-one">One at a time</button>
+    </span>
+    <span class="stat"><small>Time</small><b id="clock"></b></span>
+    <span class="stat"><small>Hits</small><b id="hits"></b></span>
+    <span class="stat"><small>Misses</small><b id="misses"></b></span>
+    <span class="stat"><small>Clicks per minute</small><b id="cpm"></b></span>
+    <button id="restart" data-id="restart">Restart</button>
+  </div>
+  <div class="field">
+    <div id="arena" data-id="arena"><div id="targets"></div><div id="caption"></div></div>
+    <ol id="splits"></ol>
+  </div>
+</section>
+
+<section data-scene="form">
+  <!-- The labels are drawn by CSS (data-label) and the boxes carry no name, so that a browser's autofill does
+       not recognise "Name" and "Email" and offer the real ones of whoever is recording. Spelling marks and
+       autocorrection are off for the same reason: what is typed must arrive as typed, and look clean. -->
+  <form class="panel" id="contact" novalidate autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <h2>Contact us</h2>
+    <div class="two">
+      <label class="ask" data-ask="name" data-label="Name"><input type="text" id="q1" data-id="name" maxlength="80"><em></em></label>
+      <label class="ask" data-ask="email" data-label="Email"><input type="text" id="q2" data-id="email" maxlength="80"><em></em></label>
+    </div>
+    <div class="ask" data-ask="topic" data-label="Topic">
+      <div class="pick">
+        <button type="button" class="select" id="topic" data-id="topic"></button>
+        <div id="menu" hidden>
+          <button type="button" data-id="topic-question">General question</button>
+          <button type="button" data-id="topic-bug">Bug report</button>
+          <button type="button" data-id="topic-feature">Feature request</button>
+          <button type="button" data-id="topic-refund">Refund</button>
+        </div>
+      </div>
+      <em></em>
+    </div>
+    <label class="ask" data-ask="message" data-label="Message"><textarea id="q3" data-id="message" maxlength="600"></textarea><em></em></label>
+    <div class="actions"><button class="primary" data-id="send">Send</button><span>A demo: nothing is sent anywhere.</span></div>
+  </form>
+  <div class="panel" id="sent" hidden>
+    <h2>Message sent</h2>
+    <span>Thank you. This is a demo, so nothing left this page.</span>
+    <dl id="receipt"></dl>
+    <button id="another" data-id="another">Write another message</button>
+  </div>
+</section>
+
+<section data-scene="todo">
+  <div class="panel list">
+    <h2>To-do list</h2>
+    <form id="add" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <input type="text" id="task" data-id="new-task" placeholder="Add a task" maxlength="60">
+      <button class="primary" data-id="add">Add</button>
+    </form>
+    <ul id="items"></ul>
+    <div><span id="count"></span><button id="clear" data-id="clear-done">Clear done</button></div>
+  </div>
+</section>
+
+<section data-scene="calc">
+  <div class="panel calc">
+    <div class="screen"><small id="sum"></small><b id="display"></b></div>
+    <div id="keys"></div>
+  </div>
+</section>
+</main>
+
+<footer><span id="words"></span><span id="io"></span></footer>
+<i id="ring" hidden></i>
+<i id="pointer" hidden><svg width="20" height="28" viewBox="0 0 20 28"><path d="M2 2v20l5.5-5 3.6 8.6 3.6-1.6-3.6-8.4H19z" fill="#111" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></i>
+
+<script>
+// ------------------------------------------------------------------------------------------ shared
+const $ = (q, root = document) => root.querySelector(q);
+const $$ = (q, root = document) => [...root.querySelectorAll(q)];
+const opt = new URLSearchParams(location.search);
+const SCENES = {};                             // name -> {enter(variant), facts() -> [json, words]}
+const io = {clicks: 0, keys: 0, at: null};     // the input that reached the page: a driver can check its aim against it
+let scene = 'home', shown = null, mouse = null, hover = '';
+
+function make(tag, cls, id, ...kids) {
+  const node = document.createElement(tag);
+  node.className = cls;
+  if (id) node.dataset.id = id;
+  node.append(...kids);
+  return node;
+}
+
+const idOf = node => (node && node.closest && node.closest('[data-id]') || {dataset: {}}).dataset.id || '';
+
+function publish() {                           // call after every change: the title and the status line are the truth
+  const [facts, words] = SCENES[scene].facts();
+  const focus = idOf(document.activeElement);
+  hover = idOf(mouse && document.elementFromPoint(...mouse));
+  document.title = JSON.stringify({scene, ...facts, view: [innerWidth, innerHeight], ...io, hover, focus});
+  $('#words').textContent = words;
+  $('#io').textContent = `${io.clicks} clicks, ${io.keys} keys`;
+}
+
+function route() {                             // the hash names the scene, and for two scenes a variant after a slash
+  const [name, variant] = (shown = location.hash).slice(1).split('/');
+  scene = SCENES[name] ? name : 'home';
+  for (const s of $$('main > section')) s.hidden = s.dataset.scene !== scene;
+  for (const b of $$('nav button')) b.classList.toggle('here', b.dataset.go === scene);
+  if (document.activeElement) document.activeElement.blur();
+  SCENES[scene].enter(variant);
+  publish();
+}
+
+addEventListener('hashchange', () => { if (location.hash !== shown) route(); });
+addEventListener('resize', publish);
+addEventListener('focusin', publish);
+addEventListener('focusout', publish);
+addEventListener('contextmenu', e => e.preventDefault());        // a stray right click must not open browser menus
+addEventListener('dragstart', e => e.preventDefault());
+addEventListener('click', e => {
+  const go = e.target.closest('[data-go]');
+  if (go) { location.hash = go.dataset.go; route(); }             // at once: the hashchange event only comes a moment later
+  publish();                                                      // after the scene's own handler: catches every change
+});
+addEventListener('pointerdown', e => {
+  io.clicks++;
+  io.at = mouse = [Math.floor(e.clientX), Math.floor(e.clientY)];      // the pixel the click fell in, as a driver counts them
+  if (opt.get('pointer')) Object.assign($('#ring'), {hidden: false, className: ''}).style.cssText = `left: ${e.clientX}px; top: ${e.clientY}px`;
+  publish();
+}, true);
+addEventListener('pointermove', e => {
+  mouse = [e.clientX, e.clientY];
+  if (opt.get('pointer')) Object.assign($('#pointer'), {hidden: false}).style.transform = `translate(${e.clientX - 2}px, ${e.clientY - 2}px)`;
+  if (idOf(e.target) !== hover) publish();
+});
+document.documentElement.addEventListener('pointerleave', () => { mouse = null; publish(); });
+addEventListener('keydown', e => {
+  io.keys++;
+  if ((e.metaKey || e.ctrlKey) && 'spo'.includes(e.key.toLowerCase())) e.preventDefault();   // no save, print or open dialogs
+  publish();
+}, true);
+$('#reset').onclick = () => location.reload();
+
+SCENES.home = {enter() {}, facts: () => [{}, 'Home. Pick a scene.']};
+
+// ------------------------------------------------------------------------------------------ settings
+const ACCENTS = {blue: '#2563eb', purple: '#7c3aed', orange: '#c2410c', teal: '#0f766e'};
+const set = {tab: 'general', accent: 'blue'};  // each switch keeps its own state in aria-checked, the slider in its value
+const isOn = node => node.getAttribute('aria-checked') === 'true';
+
+function drawSettings() {
+  for (const b of $$('#tabs button')) b.classList.toggle('here', b.dataset.tab === set.tab);
+  for (const page of $$('#pages > div')) page.hidden = page.dataset.tab !== set.tab;
+  for (const b of $$('[data-accent]')) b.classList.toggle('here', b.dataset.accent === set.accent);
+  $('#vol').textContent = $('#volume').value + '%';
+  $('#volume').style.setProperty('--fill', $('#volume').value + '%');
+  document.documentElement.classList.toggle('dark', isOn($('[data-id=dark]')));
+  document.documentElement.style.setProperty('--accent', ACCENTS[set.accent]);
+  publish();
+}
+for (const b of $$('#tabs button')) b.onclick = () => { set.tab = b.dataset.tab; drawSettings(); };
+for (const b of $$('[data-accent]')) b.onclick = () => { set.accent = b.dataset.accent; drawSettings(); };
+for (const row of $$('[role=switch]')) row.onclick = () => { row.setAttribute('aria-checked', !isOn(row)); drawSettings(); };
+$('#volume').oninput = drawSettings;
+if (opt.get('dark')) $('[data-id=dark]').setAttribute('aria-checked', true);
+
+SCENES.settings = {
+  enter(tab) {
+    if (tab in {general: 1, appearance: 1, notifications: 1}) set.tab = tab;
+    drawSettings();
+  },
+  facts() {
+    const on = $$('[role=switch]').filter(isOn), dark = isOn($('[data-id=dark]')), volume = +$('#volume').value;
+    return [{tab: set.tab, dark, on: on.map(row => row.dataset.id), accent: set.accent, volume},
+            `Settings, ${set.tab} tab. Dark mode is ${dark ? 'on' : 'off'}. Accent colour ${set.accent}. Volume ${volume}%. `
+            + `Switched on: ${on.map(row => $('b', row).textContent).join(', ') || 'nothing'}.`];
+  }};
+
+// ------------------------------------------------------------------------------------------ aim
+// The same game as targets.py: blue circles carry numbers, click them in ascending order, a click anywhere
+// else in the arena is a miss. The clock starts at the first hit, so ms[0] is 0 and the gaps between hits are
+// what a driver's speed is. In "one" mode only the next circle is shown: every click needs a fresh look.
+const RADIUS = 28, EDGE = RADIUS + 10, CAPTION = 48;
+const aim = {mode: 'all', n: Math.min(Math.max(+opt.get('n') || 10, 2), 30), seed: opt.has('seed') ? +opt.get('seed') | 0 : 1, at: null, hits: 0, misses: 0, ms: [], t0: 0};
+const secs = ms => (ms / 1000).toFixed(2) + ' s';
+const cpm = () => aim.hits > 1 ? Math.round(60000 * (aim.hits - 1) / aim.ms[aim.hits - 1]) : null;
+
+function random(seed) {                        // mulberry32: the same seed always scatters the targets the same way
+  return () => {
+    let t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function newRound() {
+  const rand = random(aim.seed), w = $('#arena').clientWidth - 2 * EDGE, h = $('#arena').clientHeight - 2 * EDGE - CAPTION;
+  Object.assign(aim, {at: [], hits: 0, misses: 0, ms: []});
+  for (let tries = 0; aim.at.length < aim.n && tries < 20000; tries++) {      // scatter so that none overlap
+    const [x, y] = [rand(), rand()];
+    if (aim.at.every(([a, b]) => Math.hypot((x - a) * w, (y - b) * h) > 3 * RADIUS)) aim.at.push([x, y]);
+  }
+  aim.n = aim.at.length;                       // fewer only if the window is too small to hold them all
+  drawAim();
+}
+
+function drawAim() {
+  const over = aim.hits >= aim.n, rate = cpm();
+  const shown = aim.at.map((_, i) => i).filter(i => aim.mode === 'all' || i === aim.hits);
+  $('#targets').replaceChildren(...shown.map(i => {
+    const node = make('div', i < aim.hits ? 'target hit' : 'target', 't' + (i + 1), String(i + 1));
+    node.style.left = `calc(${EDGE}px + ${aim.at[i][0]} * (100% - ${2 * EDGE}px))`;
+    node.style.top = `calc(${EDGE}px + ${aim.at[i][1]} * (100% - ${2 * EDGE + CAPTION}px))`;
+    return node;
+  }));
+  for (const b of $$('[data-mode]')) b.classList.toggle('here', b.dataset.mode === aim.mode);
+  $('#clock').textContent = secs(aim.hits ? aim.ms[aim.hits - 1] : 0);
+  $('#hits').textContent = `${aim.hits} / ${aim.n}`;
+  $('#misses').textContent = aim.misses;
+  $('#cpm').textContent = rate || '–';
+  $('#caption').className = over ? 'over' : '';
+  $('#caption').textContent = over ? `Done: ${aim.n} targets in ${secs(aim.ms[aim.n - 1])}, ${rate} clicks per minute, ${aim.misses} ${aim.misses === 1 ? 'miss' : 'misses'}`
+    : aim.hits ? `Next: ${aim.hits + 1}` : 'Click the targets in order, starting with 1. The clock starts at the first hit.';
+  $('#splits').replaceChildren(make('li', '', '', 'Time of each hit'), ...aim.ms.map((t, i) =>
+    make('li', '', '', make('b', '', '', String(i + 1)), secs(t), make('small', '', '', i ? '+' + secs(t - aim.ms[i - 1]) : ''))));
+  $('#splits').scrollTop = 1e6;
+  publish();
+}
+
+function tick() {                              // only with ?clock=live
+  if (!aim.hits || aim.hits >= aim.n) return;
+  $('#clock').textContent = secs(performance.now() - aim.t0);
+  requestAnimationFrame(tick);
+}
+
+$('#arena').addEventListener('pointerdown', e => {
+  if (e.button) return;                        // only the main button plays
+  const next = $(`#targets [data-id=t${aim.hits + 1}]`), box = next && next.getBoundingClientRect();
+  const hit = box && Math.hypot(e.clientX - box.left - RADIUS, e.clientY - box.top - RADIUS) <= RADIUS;
+  if (hit) {
+    if (!aim.hits) aim.t0 = e.timeStamp;
+    aim.ms.push(Math.round(e.timeStamp - aim.t0));
+    if (!aim.hits++ && opt.get('clock') === 'live') requestAnimationFrame(tick);
+  } else aim.misses++;
+  $('#ring').className = hit ? 'yes' : 'no';
+  drawAim();
+});
+for (const b of $$('[data-mode]')) b.onclick = () => { aim.mode = b.dataset.mode; newRound(); };
+$('#restart').onclick = () => { aim.seed++; newRound(); };
+
+SCENES.aim = {
+  enter(mode) {
+    const changed = (mode === 'all' || mode === 'one') && mode !== aim.mode;
+    if (changed) aim.mode = mode;
+    if (changed || !aim.at) newRound();        // placed on first sight, because only then the arena has a size
+  },
+  facts() {
+    const over = aim.hits >= aim.n, rate = cpm();
+    return [{mode: aim.mode, n: aim.n, seed: aim.seed, hits: aim.hits, misses: aim.misses, ms: aim.ms, cpm: rate, done: over},
+            `Aim, ${aim.mode === 'all' ? 'all at once' : 'one at a time'}. ${aim.hits} of ${aim.n} hit, ${aim.misses} missed`
+            + (aim.hits ? `, ${secs(aim.ms[aim.hits - 1])}` : '') + (rate ? `, ${rate} clicks per minute` : '') + (over ? '. Done.' : `. Next target: ${aim.hits + 1}.`)];
+  }};
+
+// ------------------------------------------------------------------------------------------ form
+const form = {topic: '', tried: false, sent: false};
+const VALID = {name: v => v.trim() !== '', email: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()), topic: v => v !== '', message: v => v.trim() !== ''};
+const WHY = {name: 'Enter your name', email: 'Enter a valid email address', topic: 'Choose a topic', message: 'Write a message'};
+const answers = () => ({name: $('#q1').value, email: $('#q2').value, topic: form.topic, message: $('#q3').value});
+const mistakes = () => form.tried && !form.sent ? Object.keys(VALID).filter(k => !VALID[k](answers()[k])) : [];
+
+function drawForm() {
+  const bad = mistakes();
+  for (const box of $$('.ask')) {
+    box.classList.toggle('bad', bad.includes(box.dataset.ask));
+    $('em', box).textContent = bad.includes(box.dataset.ask) ? WHY[box.dataset.ask] : '';
+  }
+  $('#topic').textContent = form.topic || 'Choose a topic';
+  $('#contact').hidden = form.sent;
+  $('#sent').hidden = !form.sent;
+  publish();
+}
+$('#contact').oninput = drawForm;
+$('#contact').onsubmit = e => {                // Send, or Enter in a one-line box. Nothing leaves the page.
+  e.preventDefault();
+  form.tried = true;
+  if (!mistakes().length) {
+    form.sent = true;
+    $('#receipt').replaceChildren(...Object.entries(answers()).flatMap(([k, v]) => [make('dt', '', '', k[0].toUpperCase() + k.slice(1)), make('dd', '', '', v.trim())]));
+  }
+  drawForm();
+};
+$('#topic').onclick = () => { $('#menu').hidden = !$('#menu').hidden; };
+$('#menu').onclick = e => { if (e.target.closest('button')) { form.topic = e.target.textContent; $('#menu').hidden = true; drawForm(); } };
+addEventListener('pointerdown', e => { if (!e.target.closest('[data-ask=topic]')) $('#menu').hidden = true; });    // a click elsewhere closes it
+addEventListener('keydown', e => { if (e.key === 'Escape') { $('#menu').hidden = true; publish(); } });
+$('#another').onclick = () => { $('#contact').reset(); Object.assign(form, {topic: '', tried: false, sent: false}); drawForm(); };
+
+SCENES.form = {
+  enter: drawForm,
+  facts() {
+    const a = answers(), bad = mistakes(), clip = text => text.length > 200 ? text.slice(0, 200) + '...' : text;
+    return [{name: clip(a.name), email: clip(a.email), topic: a.topic, message: clip(a.message), menu: !$('#menu').hidden, sent: form.sent, errors: bad},
+            `Contact form. Name "${clip(a.name)}", email "${clip(a.email)}", topic "${a.topic}", message of ${a.message.length} characters. `
+            + (form.sent ? 'Sent.' : bad.length ? `Not sent: check ${bad.join(', ')}.` : 'Not sent yet.')];
+  }};
+
+// ------------------------------------------------------------------------------------------ to-do
+const todo = [['Buy stamps', false], ['Water the plants', false], ['Call the dentist', false]];     // [text, checked]
+
+function drawTodo() {
+  $('#items').replaceChildren(...todo.map((item, i) => {
+    const check = make('button', 'check', 'check:' + item[0], make('i', 'box'), make('span', '', '', item[0]));
+    check.setAttribute('role', 'checkbox');
+    check.setAttribute('aria-checked', item[1]);
+    check.onclick = () => { item[1] = !item[1]; drawTodo(); };
+    const del = make('button', 'del', 'delete:' + item[0], 'Delete');
+    del.onclick = () => { todo.splice(i, 1); drawTodo(); };
+    return make('li', '', '', check, del);
+  }));
+  const left = todo.filter(item => !item[1]).length;
+  $('#count').textContent = todo.length ? `${left} to do, ${todo.length - left} done` : 'Nothing on the list';
+  publish();
+}
+$('#add').onsubmit = e => {                    // the Add button, or Enter in the box
+  e.preventDefault();
+  const text = $('#task').value.trim();
+  if (text) todo.push([text, false]);
+  $('#task').value = '';
+  $('#task').focus();                          // so that the next task can be typed straight away
+  drawTodo();
+  $('#items').scrollTop = 1e6;
+};
+$('#task').oninput = publish;
+$('#clear').onclick = () => { todo.splice(0, todo.length, ...todo.filter(item => !item[1])); drawTodo(); };
+
+SCENES.todo = {
+  enter() { drawTodo(); $('#task').focus(); },
+  facts() {
+    const open = todo.filter(item => !item[1]).map(item => item[0]), checked = todo.filter(item => item[1]).map(item => item[0]);
+    return [{open, checked, draft: $('#task').value},
+            `To-do list. ${open.length} to do${open.length ? ': ' + open.join(', ') : ''}. ${checked.length} done${checked.length ? ': ' + checked.join(', ') : ''}.`];
+  }};
+
+// ------------------------------------------------------------------------------------------ calculator
+// expr is what was typed, in plain characters ("12*7"); "=" works it out with the usual precedence.
+const KEYS = ['C', 'DEL', '/', '7', '8', '9', '*', '4', '5', '6', '-', '1', '2', '3', '+', '0', '.', '='];
+const FACE = {'/': '÷', '*': '×', '-': '−'};
+const calc = {expr: '', result: null};         // result: null while typing, a number after "=", NaN for an error
+const isOp = k => '+-*/'.includes(k);
+
+const show = number => Number.isNaN(number) ? 'Error' : number.toFixed(9).replace(/\.?0+$/, '');
+const pretty = expr => expr.replace(/[*\/+]|(?!^)-/g, op => ` ${FACE[op] || op} `);
+
+function evaluate(expr) {
+  const tok = expr.match(/(?:^-)?\d+\.?\d*|[+\-*/]/g);
+  const nums = [parseFloat(tok[0])], ops = [];
+  for (let i = 1; i < tok.length; i += 2) {    // first pass: multiply and divide; what is left is a sum
+    const b = parseFloat(tok[i + 1]);
+    if (tok[i] === '*') nums.push(nums.pop() * b);
+    else if (tok[i] === '/') nums.push(nums.pop() / b);
+    else { ops.push(tok[i]); nums.push(b); }
+  }
+  const sum = ops.reduce((acc, op, i) => op === '+' ? acc + nums[i + 1] : acc - nums[i + 1], nums[0]);
+  return Math.abs(sum) < 1e15 ? Math.round(sum * 1e9) / 1e9 + 0 : NaN;       // + 0 turns -0 into 0
+}
+
+function press(k) {
+  const lit = $(`#keys [data-id="key:${k}"]`);
+  let {expr, result} = calc;
+  if (k === 'C') [expr, result] = ['', null];
+  else if (k === 'DEL') [expr, result] = [result === null ? expr.slice(0, -1) : expr, null];
+  else if (k === '=') {
+    expr = expr.replace(/[+\-*/]$/, '');        // "12*" and "=" is 12
+    result = expr ? evaluate(expr) : null;
+  } else if (isOp(k)) {                        // after "=" an operator carries on from the answer
+    if (result !== null) [expr, result] = [Number.isNaN(result) ? '' : show(result), null];
+    if (expr && expr.length < 30) expr = expr.replace(/[+\-*/]$/, '') + k;
+  } else {                                     // a digit or the point; after "=" it starts a new sum
+    if (result !== null) [expr, result] = ['', null];
+    const number = expr.split(/[+\-*/]/).pop();
+    if (number.length < 12 && expr.length < 30 && !(k === '.' && number.includes('.'))) expr += k === '.' && !number ? '0.' : k;
+  }
+  Object.assign(calc, {expr, result});
+  if (opt.get('pointer')) { lit.classList.add('lit'); setTimeout(() => lit.classList.remove('lit'), 150); }
+  drawCalc();
+}
+
+function drawCalc() {
+  const typing = calc.result === null;
+  $('#sum').textContent = typing ? '' : pretty(calc.expr) + ' =';
+  $('#display').textContent = typing ? pretty(calc.expr) || '0' : show(calc.result);
+  $('#display').style.fontSize = $('#display').textContent.length > 13 ? '24px' : '';
+  publish();
+}
+$('#keys').append(...KEYS.map(k => {
+  const key = make('button', k === '=' ? 'primary' : k === 'C' ? 'wide op' : k === '0' ? 'wide' : /\d|\./.test(k) ? '' : 'op', 'key:' + k, FACE[k] || k);
+  key.onclick = () => press(k);
+  return key;
+}));
+$('#keys').onmousedown = e => e.preventDefault();                 // keys take no focus, so Enter cannot press one twice
+addEventListener('keydown', e => {
+  if (scene !== 'calc' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = {Enter: '=', Backspace: 'DEL', Delete: 'C', Escape: 'C', c: 'C', x: '*', '×': '*', '÷': '/', '−': '-', ',': '.'}[e.key] || e.key;
+  if (KEYS.includes(k)) { e.preventDefault(); press(k); }
+});
+
+SCENES.calc = {
+  enter: drawCalc,
+  facts() {
+    const display = $('#display').textContent, done = calc.result !== null;
+    return [{display, expr: calc.expr, result: done && !Number.isNaN(calc.result) ? calc.result : null},
+            'Calculator. ' + (done ? `${pretty(calc.expr)} = ${display}.` : calc.expr ? `Typing ${display}.` : 'Nothing typed.')];
+  }};
+
+drawSettings();                                // the theme holds in every scene, so apply it before the first one
+route();
+</script>
+</body>
+</html>

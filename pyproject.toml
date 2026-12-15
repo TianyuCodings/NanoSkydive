@@ -1,0 +1,30 @@
+[project]
+name = "nanodive"
+version = "0.0.1"
+description = "A nano Skydive: two off-the-shelf models, one tiny loop, a desktop and a robot."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = { text = "MIT" }
+dependencies = [
+  "mss>=10.2,<11",
+  # hands: pynput on macOS; on Linux the system tool xdotool (apt install xdotool), which needs no compiler
+  "pynput>=1.8; sys_platform == 'darwin'",
+  "pillow>=11",
+]
+
+[project.optional-dependencies]
+# the robot demo: `uv run --extra robot nano.py --env robot "..."`
+robot = [
+  "mujoco-core[rendering]>=4.1,<5",
+  "numpy>=2",
+  "pyopengl<4; sys_platform == 'linux'",
+]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

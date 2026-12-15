@@ -1,0 +1,67 @@
+# Runs on every push and pull request. No API key is needed anywhere: the models are faked.
+name: ci
+on: [push, pull_request]
+permissions:
+  contents: read
+env:
+  # The desktop on a 1280x800 virtual display: one frame of the right size, then one real pointer move
+  # (live=True is safe here, the display is nobody's screen), then the same move again, which must be quick:
+  # Ubuntu's xdotool waits 15 seconds in "mousemove --sync" when the pointer is already at the target.
+  SMOKE: |
+    import io, re, subprocess, time, types
+    from PIL import Image
+    from desktop import Desktop
+    env = Desktop(types.SimpleNamespace(live=True, max_side=1280))
+    size = Image.open(io.BytesIO(env.observe())).size
+    assert size == tuple(env.size) == (1280, 800), (size, env.size)
+    assert env.act('move', [200, 300]).startswith('ok')
+    where = subprocess.run(['xdotool', 'getmouselocation'], capture_output=True, text=True).stdout
+    assert re.match(r'x:(199|200|201) y:(299|300|301) ', where), where
+    print('frame', size, 'pointer', where.strip(), flush=True)
+    t = time.perf_counter()
+    assert env.act('move', [200, 300]).startswith('ok')
+    took = time.perf_counter() - t
+    assert took < 2, f'a move to where the pointer already is took {took:.1f} s'
+    print(f'the same move again took {took * 1000:.0f} ms')
+    # Keys and text the way desktop.py spells them for xdotool: "-" as U2D (xdotool only warns on stderr about a name
+    # it does not know, and exits 0), and text that starts with a dash after "--".
+    assert env.act('press', ['ctrl', '-']).startswith('ok') and env.act('type', ['-n hello']).startswith('ok')
+    warned = subprocess.run(['xdotool', 'key', '--', 'ctrl+U2D'], capture_output=True, text=True).stderr
+    assert 'No such key' not in warned, warned
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - name: offline tests
+        run: uv run --extra dev pytest
+      - name: Linux packages (window manager, xdotool, the libraries mss loads, EGL for MuJoCo)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb openbox xdotool libxcb1 libxcb-randr0 libxcb-render0 libxcb-shm0 libxcb-xfixes0 libegl1
+      - name: robot tests (MuJoCo renders off screen through EGL)
+        if: runner.os == 'Linux'
+        run: MUJOCO_GL=egl uv run --extra robot --extra dev pytest tests/test_robot.py
+      - name: desktop smoke test under xvfb-run
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1280x800x24" uv run python -c "$SMOKE"
+      - name: the same test inside our own launcher
+        if: ${{ !cancelled() && runner.os == 'Linux' }}    # also when the step above failed: the two tell different things
+        run: ./run_x.sh --check && ./run_x.sh -- uv run python -c "$SMOKE"
+  docker:   # the image is built and tried nowhere else; delete this job if it costs too many minutes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t nanodive .
+      - run: docker run --rm nanodive -- uv run python -c "import robot; print(len(robot.Robot().observe()), 'bytes from the robot camera')"
+      - run: docker run --rm -e SMOKE nanodive -- sh -c 'uv run python -c "$SMOKE"'

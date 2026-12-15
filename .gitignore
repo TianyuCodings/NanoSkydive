@@ -1,0 +1,15 @@
+# secrets: never commit
+.env
+.env.*
+
+# local runs hold screenshots of your screen: keep them private
+runs/
+
+# development notes gathered from the web and third-party code
+research/
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
