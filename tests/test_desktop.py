@@ -91,7 +91,7 @@ def make(monkeypatch, mac=True, live=True, region=None, yolo=0, windows=(SAFARI,
     monkeypatch.setattr(desktop, 'MAC', False)
     monkeypatch.setenv('DISPLAY', ':99')
     monkeypatch.delenv('WAYLAND_DISPLAY', raising=False)
-    monkeypatch.setenv('NANODIVE_X', '1')                    # no countdown
+    monkeypatch.setenv('NANOSKYDIVE_X', '1')                    # no countdown
     monkeypatch.setattr(desktop.shutil, 'which', lambda name: '/usr/bin/' + name)
     monkeypatch.setattr(desktop.mss, 'MSS', lambda: S(monitors=[{}, PRIMARY, SECOND], close=lambda: None))
     monkeypatch.setattr(desktop, 'XHands', hands or Hands)
@@ -106,7 +106,7 @@ def make(monkeypatch, mac=True, live=True, region=None, yolo=0, windows=(SAFARI,
 # ------------------------------------------------------------------------------------------- the kill switch
 def test_the_mouse_stops_a_task_that_begins_with_keys(monkeypatch):
     d = make(monkeypatch, mac=False)
-    d.reset('open the calculator')                         # nanodive has not moved the pointer yet in this task
+    d.reset('open the calculator')                         # NanoSkydive has not moved the pointer yet in this task
     assert d.act('press', ['cmd', 'space']) == 'ok'
     d.hands.at = (880.0, 500.0)                              # the user takes the mouse
     with pytest.raises(InterruptedError, match='moved the mouse'):
@@ -373,7 +373,7 @@ def test_ctrl_c_in_the_countdown_leaves_the_input_method_alone(monkeypatch, carb
     monkeypatch.setattr(desktop, 'MAC', True)
     monkeypatch.setattr(desktop, 'MacHands', Hands)
     monkeypatch.setattr(desktop.mss, 'MSS', lambda: S(monitors=[{}, PRIMARY], close=lambda: None))
-    monkeypatch.delenv('NANODIVE_X', raising=False)
+    monkeypatch.delenv('NANOSKYDIVE_X', raising=False)
 
     def interrupt(seconds):
         raise KeyboardInterrupt

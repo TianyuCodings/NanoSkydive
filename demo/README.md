@@ -1,6 +1,6 @@
-# demo: a stage for nanodive
+# demo: a stage for NanoSkydive
 
-nanodive moves the real mouse and types on the real keyboard. To test it, and to film it, it needs
+NanoSkydive moves the real mouse and types on the real keyboard. To test it, and to film it, it needs
 something to act on that is harmless, shows nothing private, reads well on video, and can say whether
 the task worked without a model having to look. That is `playground.html`.
 
@@ -9,7 +9,7 @@ the task worked without a model having to look. That is `playground.html`.
 | file | what it is |
 | --- | --- |
 | `playground.html` | the page: five scenes in one file, no network, nothing stored |
-| `playground.py` | the same page in a headless Chrome, as a nanodive environment: no window, no real mouse |
+| `playground.py` | the same page in a headless Chrome, as a NanoSkydive environment: no window, no real mouse |
 | `check.py` | plays every scene with scripted commands and compares what the title says |
 | `playground.png` | the picture above: six screenshots from `playground.py` |
 
@@ -100,7 +100,7 @@ uv run nano.py --env playground --set scene=aim --set 'query=n=20&pointer=1' --s
 `goal` is JSON that must all be in the title for the task to count as done (the aim scenes know by
 themselves). `record` saves one JPEG after every action, named by the milliseconds since the environment
 started: because the page never moves by itself, those pictures are the whole film. A page that was touched
-is reloaded when the next task starts; `--set keep=1` keeps it, so one session at the `nanodive>` prompt can
+is reloaded when the next task starts; `--set keep=1` keeps it, so one session at the `nanoskydive>` prompt can
 go from task to task like the real desktop does. nano.py's `--seed` becomes the page's `seed`, the layout of
 the aim scenes, unless `query` names one.
 
@@ -120,7 +120,7 @@ buttons on Tab). Firefox has not been checked.
 ### macOS
 
 ```bash
-cd /path/to/nanodive
+cd /path/to/NanoSkydive
 open -na "Google Chrome" --args --app="file://$PWD/demo/playground.html#settings" --window-size=1280,800 --window-position=0,40
 ```
 
@@ -150,7 +150,7 @@ pg place
 ```
 
 The page sits at the bottom of the window, below the title bar, and the title carries its size in `view`.
-So the rectangle nanodive should see and act in (and the one to record) is:
+So the rectangle NanoSkydive should see and act in (and the one to record) is:
 
 ```bash
 region() { pg | python3 -c "
@@ -223,7 +223,7 @@ Say it the way a person would. The last column is what the title should hold aft
 - The form is the one place where a browser could offer saved data. Watch the first take.
 - Without a screen, `--set record=DIR` together with `query=pointer=1` gives pictures with a pointer and a ring
   on every click. Hold each one until the time in the next one's name and you have the film in real time.
-- For a human in the film, `clock=live` makes the aim clock tick. Do not use it with nanodive on the real
+- For a human in the film, `clock=live` makes the aim clock tick. Do not use it with NanoSkydive on the real
   desktop: a screen that never settles costs it up to 0.6 s at every look.
 
 ## How the videos were made
@@ -245,7 +245,7 @@ unless it says `"view":[1220,738]`; give `--region` if your window is elsewhere.
 A desktop take, step by step:
 
 - film.py runs nano.py's own `main()` with `--live --app Safari --region 10,172,1220,738` and hands it the
-  tasks through `input()`, as if they were typed at the `nanodive>` prompt one after another. Before the
+  tasks through `input()`, as if they were typed at the `nanoskydive>` prompt one after another. Before the
   take nano.py itself clicks Reset and then Home, so every take starts from a fresh page (not filmed).
 - A recorder grabs only the region, 20 times a second, with mss at screen points, and reads the pointer
   position with pynput at each grab. Nothing else of the screen is captured.

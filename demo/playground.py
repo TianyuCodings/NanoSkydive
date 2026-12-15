@@ -1,4 +1,4 @@
-"""playground: demo/playground.html in a headless Chrome, driven by nanodive's own commands.
+"""playground: demo/playground.html in a headless Chrome, driven by NanoSkydive's own commands.
 
 No window, no real mouse, no permissions, no network: Chrome runs headless with a profile of its own and takes
 real input events (the same hit-testing as a real click) over its DevTools pipe. So this is the safe place to try
@@ -38,7 +38,7 @@ class Chrome:
         if not binary:
             raise SystemExit('playground: needs Google Chrome or Chromium and found neither (on macOS it looks in /Applications, '
                              'elsewhere for google-chrome or chromium on the PATH)')
-        self.profile = tempfile.mkdtemp(prefix='nanodive-chrome-')    # never the profile of the user's own browser
+        self.profile = tempfile.mkdtemp(prefix='nanoskydive-chrome-')    # never the profile of the user's own browser
         (down, self.w), (self.r, up) = os.pipe(), os.pipe()
         # Off the network (the third line): left alone, Chrome wakes the user's Google updater and, from a fresh profile,
         # fetches models, updates and a new-tab page. The page is a local file, so no host name needs to resolve.

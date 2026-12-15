@@ -1,8 +1,8 @@
 """check: play every scene of the playground with scripted commands and compare what the title says.
 
 No model, no network, no window: playground.py runs the page in a headless Chrome. Every step is one of
-nanodive's commands (click X Y, type "text", press KEY, drag ...) aimed at the centre of a control, which the
-page is asked for by the control's data-id. A pass means the page can be operated with nanodive's verbs and
+NanoSkydive's commands (click X Y, type "text", press KEY, drag ...) aimed at the centre of a control, which the
+page is asked for by the control's data-id. A pass means the page can be operated with NanoSkydive's verbs and
 that its title tells the truth about what happened.
 
     uv run demo/check.py                        # one line per check; exit status 1 if any failed

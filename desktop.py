@@ -148,7 +148,7 @@ class Desktop:
         self.follow = MAC and self.app and not getattr(cfg, 'region', None)   # --app alone: the box follows its window (observe)
         self.hands = MacHands() if MAC else XHands()
         self.max_side, self.size, self.acted, self.left_at, self.changed, self.typed = cfg.max_side, (0, 0), False, None, 0.0, ''
-        mod, own = 'cmd' if MAC else 'ctrl', os.environ.get('NANODIVE_X')   # NANODIVE_X: run_x.sh made this display, nobody else uses it
+        mod, own = 'cmd' if MAC else 'ctrl', os.environ.get('NANOSKYDIVE_X')   # NANOSKYDIVE_X: run_x.sh made this display, nobody else uses it
         self.help = (f"This is {'macOS' if MAC else 'Linux'}: shortcuts use {mod} ({mod}+c, {mod}+v, {mod}+a"
                      + (', cmd+space opens Spotlight to launch an app' if MAC else '') + '). '
                      + 'To submit or confirm, write press enter; type never presses enter. '

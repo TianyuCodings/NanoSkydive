@@ -360,7 +360,7 @@ def render_desktop(folder, out, title, footer, force=False):
             end = story['end']
             t_end = end['t'] if end else story['t_back'] - story['t_send']
             idx = stories.index(story) + 1
-            d.text((20 * k, 12 * k), f'request {idx} of {len(take["tasks"])}, typed at the nanodive> prompt', font=f_small, fill='#9aa3b2')
+            d.text((20 * k, 12 * k), f'request {idx} of {len(take["tasks"])}, typed at the nanoskydive> prompt', font=f_small, fill='#9aa3b2')
             d.text((20 * k, 36 * k), f'"{story["task"]}"', font=f_req, fill='white')
             shown = min(t, t_end)
             d.text((W - 20 * k, 10 * k), f'{shown:5.2f} s', font=f_clock, fill='#ffd75e' if t < t_end else '#7ee08a', anchor='ra')
@@ -523,7 +523,7 @@ def main():
         speed = '--instruct' in take_['args']
         name = 'speed' if speed else 'desktop'
         foot = tour_foot if not speed else tour_foot.replace('decides and reviews', 'alone (--instruct none)')
-        render_desktop(a.folder, os.path.join(a.out, name), 'nanodive on a real Mac: the Safari window below is all the models see', foot, a.force)
+        render_desktop(a.folder, os.path.join(a.out, name), 'NanoSkydive on a real Mac: the Safari window below is all the models see', foot, a.force)
     if a.what == 'robot':
         shots = []
         for task, seed, lead in [('sort the blocks: put every block on the pad of its own colour', 3, 'decide'),

@@ -62,6 +62,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - run: docker build -t nanodive .
-      - run: docker run --rm nanodive -- uv run python -c "import robot; print(len(robot.Robot().observe()), 'bytes from the robot camera')"
-      - run: docker run --rm -e SMOKE nanodive -- sh -c 'uv run python -c "$SMOKE"'
+      - run: docker build -t nanoskydive .
+      - run: docker run --rm nanoskydive -- uv run python -c "import robot; print(len(robot.Robot().observe()), 'bytes from the robot camera')"
+      - run: docker run --rm -e SMOKE nanoskydive -- sh -c 'uv run python -c "$SMOKE"'

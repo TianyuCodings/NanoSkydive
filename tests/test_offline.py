@@ -242,8 +242,8 @@ def api(monkeypatch):
     with http.server.ThreadingHTTPServer(('127.0.0.1', 0), Endpoint) as server:
         server.requests, server.reply = [], lambda body: (200, sse('ok'))
         threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.01}, daemon=True).start()
-        monkeypatch.setenv('NANODIVE_BASE_URL', f'http://127.0.0.1:{server.server_port}/v1')
-        monkeypatch.setenv('NANODIVE_API_KEY', KEY)
+        monkeypatch.setenv('NANOSKYDIVE_BASE_URL', f'http://127.0.0.1:{server.server_port}/v1')
+        monkeypatch.setenv('NANOSKYDIVE_API_KEY', KEY)
         monkeypatch.setattr(nano, 'load_env_file', lambda: None)                     # the real .env stays out of this
         yield server
         server.shutdown()
@@ -299,7 +299,7 @@ def test_a_network_failure_is_a_failed_call_not_a_crash(monkeypatch, answer):
                     conn, _ = server.accept()
                     conn.recv(1 << 16), conn.sendall(answer), conn.close()
         threading.Thread(target=serve, daemon=True).start()
-        monkeypatch.setenv('NANODIVE_BASE_URL', f'http://127.0.0.1:{server.getsockname()[1]}/v1')
+        monkeypatch.setenv('NANOSKYDIVE_BASE_URL', f'http://127.0.0.1:{server.getsockname()[1]}/v1')
         with pytest.raises(RuntimeError):                 # the kind of failure the loops forgive once and main() reports
             list(nano.Model('test/model').stream('system', 'user'))
 
@@ -317,7 +317,7 @@ def test_stream_asks_again_after_a_refused_setting_or_a_rate_limit(api):
 @pytest.mark.parametrize('status, key', [
     (401, KEY), (200, KEY), (401, KEY + '\n')])         # an HTTP error body, an error event, a key with a stray newline
 def test_stream_errors_never_show_the_key(api, monkeypatch, status, key):
-    monkeypatch.setenv('NANODIVE_API_KEY', key)
+    monkeypatch.setenv('NANOSKYDIVE_API_KEY', key)
     echo = f'no credit left on {KEY}'                     # a server that repeats the key it was given
     api.reply = lambda body: (status, sse(error=echo) if status == 200 else json.dumps({'error': echo}).encode())
     with pytest.raises(Exception) as error:
@@ -326,7 +326,7 @@ def test_stream_errors_never_show_the_key(api, monkeypatch, status, key):
 
 
 def test_a_vendor_key_goes_to_that_vendor_only(api, monkeypatch):
-    monkeypatch.delenv('NANODIVE_API_KEY')
+    monkeypatch.delenv('NANOSKYDIVE_API_KEY')
     monkeypatch.delenv('OPENROUTER_API_KEY', raising=False)
     monkeypatch.setenv('OPENAI_API_KEY', KEY)             # the only key around, and this endpoint is not OpenAI
     with contextlib.suppress(SystemExit):                 # "no key for this endpoint" would be an honest answer too
@@ -335,10 +335,10 @@ def test_a_vendor_key_goes_to_that_vendor_only(api, monkeypatch):
 
 
 def test_with_no_key_nano_names_the_one_to_set(monkeypatch):
-    monkeypatch.setenv('NANODIVE_BASE_URL', 'https://example.invalid/v1/')
-    monkeypatch.delenv('NANODIVE_API_KEY', raising=False)
+    monkeypatch.setenv('NANOSKYDIVE_BASE_URL', 'https://example.invalid/v1/')
+    monkeypatch.delenv('NANOSKYDIVE_API_KEY', raising=False)
     model = nano.Model('test/model')
-    with pytest.raises(SystemExit, match='NANODIVE_API_KEY'):                   # an OpenRouter key would not help here
+    with pytest.raises(SystemExit, match='NANOSKYDIVE_API_KEY'):                   # an OpenRouter key would not help here
         next(model.stream('system', 'user'))
     assert model.url.path == '/v1'                        # a trailing slash would make //chat/completions
 

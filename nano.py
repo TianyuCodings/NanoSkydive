@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""nanodive: a nano Skydive. Two off-the-shelf models, one tiny loop, nothing trained.
+"""NanoSkydive: a nano version of OpenAI Skydive. Two off-the-shelf models, one tiny loop, nothing trained.
 
     decision model      called at every look            turns one instruction plus the newest view into commands
     instruction model   called between instructions     looks at the result, says done or writes the next steps
@@ -120,7 +120,7 @@ class Model:
         self.effort, self.max_tokens, self.fake = effort or 'none', max_tokens, fake
         self.hosts = hosts.split('+') if hosts else None
         self.grid = 'gemini' in self.name                 # Gemini-family models answer on a 0-1000 grid
-        url = os.environ.get('NANODIVE_BASE_URL') or 'https://openrouter.ai/api/v1'
+        url = os.environ.get('NANOSKYDIVE_BASE_URL') or 'https://openrouter.ai/api/v1'
         self.url = urllib.parse.urlsplit(url.rstrip('/'))
         self.conn, self.lock, self.last = None, threading.Lock(), {}
 
@@ -153,9 +153,9 @@ class Model:
                 yield chunk
             self.last['t_end'] = time.perf_counter()
             return
-        vendor = {'openrouter.ai': 'OPENROUTER_API_KEY', 'api.openai.com': 'OPENAI_API_KEY'}.get(self.url.hostname, 'NANODIVE_API_KEY')
+        vendor = {'openrouter.ai': 'OPENROUTER_API_KEY', 'api.openai.com': 'OPENAI_API_KEY'}.get(self.url.hostname, 'NANOSKYDIVE_API_KEY')
         safe = self.url.scheme == 'https'                 # a vendor's key goes to that vendor only, and never in the clear
-        key = (os.environ.get('NANODIVE_API_KEY') or safe and os.environ.get(vendor) or '').strip()
+        key = (os.environ.get('NANOSKYDIVE_API_KEY') or safe and os.environ.get(vendor) or '').strip()
         if not key and safe:
             raise SystemExit(f'No API key. Put {vendor}=... in .env (see README).')
         content = [{'type': 'text', 'text': text}]
@@ -486,7 +486,7 @@ def make_env(cfg):
 
 def options(argv=None):
     """The command line, parsed. bench.py calls this too, so the defaults live in one place."""
-    ap = argparse.ArgumentParser(description='nanodive: a nano Skydive', epilog='With no task, nanodive reads tasks from a prompt.')
+    ap = argparse.ArgumentParser(description='NanoSkydive: a nano version of OpenAI Skydive', epilog='With no task, NanoSkydive reads tasks from a prompt.')
     ap.add_argument('task', nargs='*', help='what to do, in plain words')
     ap.add_argument('--env', default='desktop', choices=['desktop', 'robot', 'targets', 'playground'])
     ap.add_argument('--instruct', default='openai/gpt-6.1-terra@none@openai/fast', help="instruction model, or 'none' for one model")
@@ -525,7 +525,7 @@ def main(argv=None):
         if model:
             threading.Thread(target=model.warm, daemon=True).start()
     env = make_env(cfg)
-    tasks = [' '.join(cfg.task)] if cfg.task else iter(lambda: input('nanodive> ').strip(), None)   # till quit, exit, q, ctrl+d
+    tasks = [' '.join(cfg.task)] if cfg.task else iter(lambda: input('nanoskydive> ').strip(), None)   # till quit, exit, q, ctrl+d
     summary = None
     try:
         for task in tasks:

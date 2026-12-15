@@ -1,8 +1,8 @@
-# nanodive
+# NanoSkydive
 
 [English](README.md) | 简体中文
 
-![nanodive：一个小循环驱动 macOS 应用、网页和 MuJoCo 机器人](assets/promo.gif)
+![NanoSkydive：一个小循环驱动 macOS 应用、网页和 MuJoCo 机器人](assets/promo.gif)
 
 [OpenAI Skydive](https://openai.com/index/meet-skydive/)（2026-12-14 随 ChatGPT Mac 应用发布）的极简版：你说出想做的事，
 一个看着屏幕的视觉模型替你点击、输入、切换应用。
@@ -17,18 +17,18 @@
 需要 [uv](https://docs.astral.sh/uv/)（用 `--env playground` 时还需要 Google Chrome 或 Chromium）。
 
 ```bash
-git clone <repo> && cd nanodive
+git clone <repo> && cd NanoSkydive
 echo 'OPENROUTER_API_KEY=sk-or-...' > .env
 uv run nano.py --env playground --set scene=calc --set 'goal={"result": 84}' "what is 12 times 7? use the calculator"   # 无头网页，不碰你的任何东西
 uv run --extra robot nano.py --env robot "sort the blocks: put every block on the pad of its own colour"
 uv run nano.py --live --app Calculator "work out 12 times 7"      # macOS 真实应用：只看、只操作它的窗口
-uv run nano.py --live                                              # nanodive> 提示符，一个任务接一个；输入 quit、exit 或按 ctrl+d 退出
+uv run nano.py --live                                              # nanoskydive> 提示符，一个任务接一个；输入 quit、exit 或按 ctrl+d 退出
 ```
 
 不加 `--live` 时桌面以 dry run 方式运行：照样把截图发给模型，打印它打算做什么，但不发送任何鼠标键盘输入。
-在 macOS 上，你的终端应用需要"屏幕录制"和"辅助功能"权限，缺哪个 nanodive 会直接告诉你。
+在 macOS 上，你的终端应用需要"屏幕录制"和"辅助功能"权限，缺哪个 NanoSkydive 会直接告诉你。
 
-在 **Linux** 上，[`run_x.sh`](run_x.sh) 会启动一个独立的 Xvfb 虚拟显示器，nanodive 永远不会碰你正在用的桌面
+在 **Linux** 上，[`run_x.sh`](run_x.sh) 会启动一个独立的 Xvfb 虚拟显示器，NanoSkydive 永远不会碰你正在用的桌面
 （Wayland 会话无法直接驱动；机器人演示另需 `libegl1`）：
 
 ```bash
@@ -44,7 +44,7 @@ sudo apt-get install -y xvfb openbox xdotool xterm x11vnc libxcb1 libxcb-randr0 
 
 ### macOS 日历：一条镜头完成五个请求（[MP4](assets/calendar.mp4)）
 
-![nanodive 在 macOS 日历上完成五个请求](assets/calendar.gif)
+![NanoSkydive 在 macOS 日历上完成五个请求](assets/calendar.gif)
 
 在一个临时的演示日历上实时运行，五个请求全部正确：
 *"move my creative review to tomorrow at 2 pm"*（首个动作 1.1 秒，5.2 秒完成）·
@@ -55,7 +55,7 @@ sudo apt-get install -y xvfb openbox xdotool xterm x11vnc libxcb1 libxcb-randr0 
 
 ### Safari 与提醒事项并排（[MP4](assets/shopping.mp4)）
 
-![nanodive 把 Safari 里的松饼配料加进提醒事项](assets/shopping.gif)
+![NanoSkydive 把 Safari 里的松饼配料加进提醒事项](assets/shopping.gif)
 
 *"add the ingredients of this pancake recipe to my shopping list"*（8 种配料 5.9 秒全部加入），接着
 *"I already have eggs and milk, check them off"*（2.9 秒）。
@@ -63,7 +63,7 @@ sudo apt-get install -y xvfb openbox xdotool xterm x11vnc libxcb1 libxcb-randr0 
 | Freeform 流程图（[MP4](assets/freeform.mp4)） | MuJoCo 机械臂（[MP4](assets/robot.mp4)） |
 | --- | --- |
 | ![Freeform 流程图](assets/freeform.gif) | ![MuJoCo 机械臂](assets/robot.gif) |
-| 在 Freeform 里执行 *"draw a flowchart of how nanodive works: three boxes Look, Decide, Act, joined by arrows"*，先规划模式（`--lead instruct`），55 秒（0.16 美元）。 | 把三个积木分别放到同色的垫子上，再叠起来。时钟和停顿是实时的；机械臂的动作按仿真速度播放，片中已标注。 |
+| 在 Freeform 里执行 *"draw a flowchart of how it works: three boxes Look, Decide, Act, joined by arrows"*，先规划模式（`--lead instruct`），55 秒（0.16 美元）。 | 把三个积木分别放到同色的垫子上，再叠起来。时钟和停顿是实时的；机械臂的动作按仿真速度播放，片中已标注。 |
 | **Safari 里的演示网页（[MP4](assets/desktop.mp4)）** | **点击速度（[MP4](assets/speed.mp4)）** |
 | ![Safari 演示网页](assets/desktop.gif) | ![连点十个靶子与反应测试](assets/speed.gif) |
 | 在真实 Safari 里操作演示网页：指出暗色模式开关、打开它、用计算器算 `12 × 7`、改设置、点十个靶子。 | 看一眼截图后 0.25 秒内点完十个靶子；之后靶子逐个出现，每个约 1.2 秒（`--instruct none`）。 |
@@ -91,7 +91,7 @@ sudo apt-get install -y xvfb openbox xdotool xterm x11vnc libxcb1 libxcb-randr0 
 默认（`--lead decide`）由决策模型直接对你的任务动手，指令模型事后复核。`--lead instruct` 先规划再动手
 （更稳妥的顺序，Freeform 流程图用的就是它）；`--instruct none` 只用决策模型一个。
 
-Skydive 把实时视频流送进一个 OpenAI 专门为它部署的模型；nanodive 每一步只看一张截图。所以画面静止时可以
+Skydive 把实时视频流送进一个 OpenAI 专门为它部署的模型；NanoSkydive 每一步只看一张截图。所以画面静止时可以
 达到每分钟 320–360 次点击，而每点一下画面都会变的场景，每看一次约需一秒。
 
 ## 扩展它
@@ -140,11 +140,11 @@ class Dot:
 
 给 `--decide` 或 `--instruct` 传 `vendor/model@effort@host`（effort 默认 `none`；host 指定 OpenRouter 上由哪家
 服务商提供；Gemini 系列的 0–1000 坐标网格会自动换算）。要接其他 OpenAI 兼容的服务（比如 Ollama），设置
-`NANODIVE_BASE_URL` 和 `NANODIVE_API_KEY`：
+`NANOSKYDIVE_BASE_URL` 和 `NANOSKYDIVE_API_KEY`：
 
 ```bash
 uv run nano.py --decide anthropic/claude-haiku-5.5 --instruct openai/gpt-6.2-sol@none@openai/fast "..."
-NANODIVE_BASE_URL=http://localhost:11434/v1 uv run nano.py --instruct none --decide qwen3-vl:8b "..."
+NANOSKYDIVE_BASE_URL=http://localhost:11434/v1 uv run nano.py --instruct none --decide qwen3-vl:8b "..."
 ```
 
 ### 3. 加一条新命令
@@ -179,7 +179,7 @@ NANODIVE_BASE_URL=http://localhost:11434/v1 uv run nano.py --instruct none --dec
 
 ## 安全
 
-- **需要明确开启才会真操作**：nanodive 会移动你真实的鼠标、在你真实的键盘上输入；不加 `--live` 什么都不会发出。
+- **需要明确开启才会真操作**：NanoSkydive 会移动你真实的鼠标、在你真实的键盘上输入；不加 `--live` 什么都不会发出。
 - **随时急停**：动一下鼠标就会停止运行（包括第一个动作之前），把指针移到任意显示器的角落也会停止。
 - **窗口与对话框保护（macOS）**：`--app NAME` 会把该应用切到前台，只点击它的窗口，只在它位于前台时输入；不给 `--region` 时，模型只看得到它最前面的那个窗口。macOS 的权限、密码、登录弹窗（按 bundle ID 识别）永远不会被点击或输入。真实运行时会切换到拉丁键盘布局，结束后恢复你的输入法。
 - **绊线与上限**：输入时会拒绝一小组危险的 shell 命令和快捷键（`sudo`、`rm -rf` 之类、用管道把 `curl` 交给 shell、`cmd+q` 等），也从不输入换行。这是绊线，不是沙箱。每次运行都受 `--max-steps`、`--max-seconds` 和 `--max-cost` 限制。

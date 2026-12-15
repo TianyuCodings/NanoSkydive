@@ -1,7 +1,7 @@
 [project]
-name = "nanodive"
+name = "nanoskydive"
 version = "0.0.1"
-description = "A nano Skydive: two off-the-shelf models, one tiny loop, a desktop and a robot."
+description = "NanoSkydive: a nano version of OpenAI Skydive. Two off-the-shelf models, one tiny loop, a desktop and a robot."
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 license = { text = "MIT" }

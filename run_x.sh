@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run_x.sh: give nanodive its own X11 display on Linux (Xvfb + openbox) and run one command inside it.
+# run_x.sh: give NanoSkydive its own X11 display on Linux (Xvfb + openbox) and run one command inside it.
 #
 #   ./run_x.sh --check                                     what is installed, what is missing, the apt line that fixes it
 #   ./run_x.sh -- uv run nano.py --live "open the terminal and type hello"
@@ -44,9 +44,9 @@ tmp=$(mktemp -d)
 # shellcheck disable=SC2086                  # $pids is a list on purpose
 trap 'kill $pids 2>/dev/null; rm -rf "$tmp"' EXIT
 n=99; while [ -e "/tmp/.X$n-lock" ] || [ -e "/tmp/.X11-unix/X$n" ]; do n=$((n + 1)); done    # a free display number
-# NANODIVE_X tells the code inside that this is the private display. The rest keeps apps and the clipboard off a
+# NANOSKYDIVE_X tells the code inside that this is the private display. The rest keeps apps and the clipboard off a
 # real Wayland desktop; unsetting WAYLAND_DISPLAY alone would not do, GTK then falls back to the socket wayland-0.
-export DISPLAY=":$n" XAUTHORITY="$tmp/Xauthority" NANODIVE_X=1 XDG_SESSION_TYPE=x11 GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb
+export DISPLAY=":$n" XAUTHORITY="$tmp/Xauthority" NANOSKYDIVE_X=1 XDG_SESSION_TYPE=x11 GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb
 unset WAYLAND_DISPLAY SESSION_MANAGER
 xauth add "$DISPLAY" . "$(mcookie)" 2>/dev/null   # a cookie, so that other users of this machine cannot connect
 Xvfb "$DISPLAY" -screen 0 "${SCREEN:-1280x800x24}" -nolisten tcp -noreset -auth "$XAUTHORITY" 2>"$tmp/xvfb.log" & pids=$!

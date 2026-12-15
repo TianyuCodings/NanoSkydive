@@ -67,7 +67,7 @@ def bench(spec, side, mode, repeats, n):
 
 
 def main():
-    ap = argparse.ArgumentParser(description='nanodive bench: clicks per minute of a decision model in the real loop')
+    ap = argparse.ArgumentParser(description='NanoSkydive bench: clicks per minute of a decision model in the real loop')
     ap.add_argument('--models', default='openai/gpt-6.1-terra@none@openai/fast', help="comma-separated decision models; 'fake' needs no network")
     ap.add_argument('--sides', default='1280', help='comma-separated longest image sides')
     ap.add_argument('--tasks', default='all,one', help="'all' circles at once, 'one' at a time, or both")

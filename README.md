@@ -1,8 +1,8 @@
-# nanodive
+# NanoSkydive
 
 English | [简体中文](README.zh-CN.md)
 
-![nanodive: one tiny loop driving macOS apps, a browser page, and a MuJoCo robot](assets/promo.gif)
+![NanoSkydive: one tiny loop driving macOS apps, a browser page, and a MuJoCo robot](assets/promo.gif)
 
 A nano version of [OpenAI Skydive](https://openai.com/index/meet-skydive/) (launched 2026-12-14 in the ChatGPT
 Mac app): you say what you want, and a vision model watching your screen clicks, types, and navigates.
@@ -17,19 +17,19 @@ Mac app): you say what you want, and a vision model watching your screen clicks,
 Requires [uv](https://docs.astral.sh/uv/) (plus Google Chrome or Chromium for `--env playground`).
 
 ```bash
-git clone <repo> && cd nanodive
+git clone <repo> && cd NanoSkydive
 echo 'OPENROUTER_API_KEY=sk-or-...' > .env
 uv run nano.py --env playground --set scene=calc --set 'goal={"result": 84}' "what is 12 times 7? use the calculator"   # a headless page, touches nothing of yours
 uv run --extra robot nano.py --env robot "sort the blocks: put every block on the pad of its own colour"
 uv run nano.py --live --app Calculator "work out 12 times 7"      # macOS: the real app; only its window is seen and touched
-uv run nano.py --live                                              # a nanodive> prompt: one task after another; quit, exit or ctrl+d to leave
+uv run nano.py --live                                              # a nanoskydive> prompt: one task after another; quit, exit or ctrl+d to leave
 ```
 
 Without `--live`, the desktop runs dry: it still sends a screenshot to the model, prints what it would do,
 and posts no input. On macOS, your terminal app needs **Screen Recording** and **Accessibility** permissions;
-nanodive tells you which is missing.
+NanoSkydive tells you which is missing.
 
-On **Linux**, [`run_x.sh`](run_x.sh) launches a private Xvfb display so nanodive never touches the desktop you
+On **Linux**, [`run_x.sh`](run_x.sh) launches a private Xvfb display so NanoSkydive never touches the desktop you
 are using (Wayland sessions cannot be driven directly; add `libegl1` for the robot):
 
 ```bash
@@ -45,7 +45,7 @@ OpenAI's priority tier, reasoning off). How they were filmed: [demo/README.md](d
 
 ### macOS Calendar — five requests in one take ([MP4](assets/calendar.mp4))
 
-![nanodive driving macOS Calendar across five requests](assets/calendar.gif)
+![NanoSkydive driving macOS Calendar across five requests](assets/calendar.gif)
 
 Live on a throwaway demo calendar, all five correct:
 *"move my creative review to tomorrow at 2 pm"* (first action 1.1 s, done 5.2 s) ·
@@ -56,7 +56,7 @@ Live on a throwaway demo calendar, all five correct:
 
 ### Safari + Reminders side by side ([MP4](assets/shopping.mp4))
 
-![nanodive copying pancake ingredients from Safari into Reminders](assets/shopping.gif)
+![NanoSkydive copying pancake ingredients from Safari into Reminders](assets/shopping.gif)
 
 *"add the ingredients of this pancake recipe to my shopping list"* (all 8 added in 5.9 s), followed by
 *"I already have eggs and milk, check them off"* (2.9 s).
@@ -64,7 +64,7 @@ Live on a throwaway demo calendar, all five correct:
 | Freeform flowchart ([MP4](assets/freeform.mp4)) | MuJoCo robot arm ([MP4](assets/robot.mp4)) |
 | --- | --- |
 | ![Freeform flowchart](assets/freeform.gif) | ![MuJoCo robot arm](assets/robot.gif) |
-| *"draw a flowchart of how nanodive works: three boxes Look, Decide, Act, joined by arrows"* in Freeform, plan-first mode (`--lead instruct`), 55 s ($0.16). | Sorts three blocks onto their pads, then stacks them. Clock and pauses are real time; the arm's moves play at simulated speed, as labelled in the clip. |
+| *"draw a flowchart of how it works: three boxes Look, Decide, Act, joined by arrows"* in Freeform, plan-first mode (`--lead instruct`), 55 s ($0.16). | Sorts three blocks onto their pads, then stacks them. Clock and pauses are real time; the arm's moves play at simulated speed, as labelled in the clip. |
 | **Safari playground ([MP4](assets/desktop.mp4))** | **Click speed ([MP4](assets/speed.mp4))** |
 | ![Safari web playground](assets/desktop.gif) | ![Ten targets burst and reaction test](assets/speed.gif) |
 | Web playground in real Safari: point at the dark-mode switch, turn it on, `12 × 7` on a calculator, settings, ten targets. | Ten targets clicked within 0.25 s from one look; then one target at a time, about 1.2 s each (`--instruct none`). |
@@ -93,7 +93,7 @@ By default (`--lead decide`), the decision model acts on your task at once and t
 afterwards. `--lead instruct` plans first (the careful order used for the Freeform flowchart); `--instruct none`
 runs the decision model alone.
 
-Skydive streams live video into a model OpenAI serves for it; nanodive looks at one screenshot per step, so a
+Skydive streams live video into a model OpenAI serves for it; NanoSkydive looks at one screenshot per step, so a
 static screen runs at 320–360 clicks/min while a screen that changes after every click costs about one second
 per look.
 
@@ -143,12 +143,12 @@ Any `--set key=value` flag is attached directly to `cfg`.
 ### 2. Swap models with one string
 
 Pass `vendor/model@effort@host` to `--decide` or `--instruct` (effort defaults to `none`; host selects the
-OpenRouter provider; Gemini models' 0–1000 coordinate grid is converted automatically). Set `NANODIVE_BASE_URL`
-with `NANODIVE_API_KEY` to point at any other OpenAI-compatible server such as Ollama:
+OpenRouter provider; Gemini models' 0–1000 coordinate grid is converted automatically). Set `NANOSKYDIVE_BASE_URL`
+with `NANOSKYDIVE_API_KEY` to point at any other OpenAI-compatible server such as Ollama:
 
 ```bash
 uv run nano.py --decide anthropic/claude-haiku-5.5 --instruct openai/gpt-6.2-sol@none@openai/fast "..."
-NANODIVE_BASE_URL=http://localhost:11434/v1 uv run nano.py --instruct none --decide qwen3-vl:8b "..."
+NANOSKYDIVE_BASE_URL=http://localhost:11434/v1 uv run nano.py --instruct none --decide qwen3-vl:8b "..."
 ```
 
 ### 3. Add a command
@@ -184,7 +184,7 @@ to `decide_prompt()`, and handle the verb in `env.act(verb, args)`.
 
 ## Safety
 
-- **Opt-in live control**: nanodive moves your real pointer and types on your real keyboard; nothing is posted without `--live`.
+- **Opt-in live control**: NanoSkydive moves your real pointer and types on your real keyboard; nothing is posted without `--live`.
 - **Instant kill switch**: moving the mouse stops a run (including before its first action), and so does parking the pointer in a corner of any display.
 - **Window & dialog guards (macOS)**: `--app NAME` brings that app forward, clicks only on its windows, types only while it is in front, and without `--region` shows the models only its front window. macOS permission, password, and sign-in prompts (recognised by bundle ID) are never clicked or typed into. Live runs switch to a Latin keyboard layout and restore your input method at the end.
 - **Tripwires & caps**: typing refuses a short list of dangerous shell commands and shortcuts (`sudo`, `rm -rf` and similar, `curl` piped to a shell, `cmd+q`, ...) and never types a newline — a tripwire, not a sandbox. Every run enforces `--max-steps`, `--max-seconds`, and `--max-cost`.
