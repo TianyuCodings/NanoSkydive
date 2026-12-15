@@ -17,7 +17,7 @@
 需要 [uv](https://docs.astral.sh/uv/)（用 `--env playground` 时还需要 Google Chrome 或 Chromium）。
 
 ```bash
-git clone <repo> && cd NanoSkydive
+git clone https://github.com/TianyuCodings/NanoSkydive.git && cd NanoSkydive
 echo 'OPENROUTER_API_KEY=sk-or-...' > .env
 uv run nano.py --env playground --set scene=calc --set 'goal={"result": 84}' "what is 12 times 7? use the calculator"   # 无头网页，不碰你的任何东西
 uv run --extra robot nano.py --env robot "sort the blocks: put every block on the pad of its own colour"
@@ -207,4 +207,4 @@ uv run --extra robot --extra dev pytest
 ## 致谢与许可
 
 "每行一条命令"的思路，以及在 Mac 上点击的一些细节，来自阅读 [Freefall](https://github.com/walidboulanouar/freefall)（MIT）。
-本项目采用 MIT 许可证。
+本项目采用 MIT 许可证，见 [LICENSE](LICENSE)。

@@ -17,7 +17,7 @@ Mac app): you say what you want, and a vision model watching your screen clicks,
 Requires [uv](https://docs.astral.sh/uv/) (plus Google Chrome or Chromium for `--env playground`).
 
 ```bash
-git clone <repo> && cd NanoSkydive
+git clone https://github.com/TianyuCodings/NanoSkydive.git && cd NanoSkydive
 echo 'OPENROUTER_API_KEY=sk-or-...' > .env
 uv run nano.py --env playground --set scene=calc --set 'goal={"result": 84}' "what is 12 times 7? use the calculator"   # a headless page, touches nothing of yours
 uv run --extra robot nano.py --env robot "sort the blocks: put every block on the pad of its own colour"
@@ -212,4 +212,4 @@ uv run --extra robot --extra dev pytest
 ## Credits & license
 
 The line-per-command idea and details about clicking on a Mac came from reading
-[Freefall](https://github.com/walidboulanouar/freefall) (MIT). MIT License.
+[Freefall](https://github.com/walidboulanouar/freefall) (MIT). MIT License, see [LICENSE](LICENSE).

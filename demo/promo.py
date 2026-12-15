@@ -32,7 +32,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'assets')
-URL = ''            # e.g. 'github.com/you/NanoSkydive': shown on the last card when set (or pass --url)
+URL = 'github.com/TianyuCodings/NanoSkydive'   # e.g. 'github.com/you/NanoSkydive': shown on the last card when set (or pass --url)
 FPS, SRC_FPS = 30, 20
 BPM = 120
 BEAT = 60 / BPM     # 0.5 s
