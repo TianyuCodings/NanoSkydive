@@ -10,6 +10,7 @@
 
 - **小而易读**：核心 Python 代码约 900 行（[`nano.py`](nano.py) + [`desktop.py`](desktop.py)），不做 app，不训练任何模型。作为对比，第一个开源 Skydive 克隆 Freefall 约 21000 行（Python + Swift）。
 - **任何视觉模型都能用**：两个现成模型，通过一个 OpenAI 兼容的流式接口调用。首个动作约 1–1.5 秒；按默认的优先档，真实应用上每个请求约 0.01–0.02 美元。
+- **同时支持 macOS 和 Linux**：同一套代码既能驱动真实的 Mac（`mss` + `pynput`），也能驱动 Linux 桌面（`mss` + `xdotool`，通过 [`run_x.sh`](run_x.sh) 在独立的 Xvfb 虚拟显示器里运行，也可以用 Docker）；浏览器和机器人环境在两个系统上都能无头运行。CI 在 macOS 和 Ubuntu 上都会跑测试。
 - **桌面、浏览器、机器人共用一个循环**：一个环境就是一个小的 Python 类（`observe()` + `act()`），可以驱动 macOS/Linux 屏幕、无头 Chrome、MuJoCo，或者你自己的世界。
 
 ## 快速上手

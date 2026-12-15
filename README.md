@@ -10,6 +10,7 @@ Mac app): you say what you want, and a vision model watching your screen clicks,
 
 - **Tiny and readable** — about 900 lines of core Python ([`nano.py`](nano.py) + [`desktop.py`](desktop.py)), no app, nothing trained (Freefall, the first open Skydive clone, is ~21,000 lines of Python + Swift).
 - **Any vision model** — two off-the-shelf models behind one OpenAI-compatible streaming endpoint: first action in ~1–1.5 s, ~$0.01–$0.02 per real-app request on the default priority tier.
+- **macOS and Linux** — one codebase drives a real Mac (`mss` + `pynput`) or a Linux desktop (`mss` + `xdotool`, in a private Xvfb display via [`run_x.sh`](run_x.sh), or in Docker); the browser and robot environments run headless on both. CI runs the tests on both macOS and Ubuntu.
 - **Desktop, browser, and robot under one loop** — an environment is one small Python class (`observe()` + `act()`), driving macOS/Linux screens, headless Chrome, MuJoCo, or your own world.
 
 ## Quick start
